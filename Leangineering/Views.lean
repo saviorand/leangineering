@@ -461,8 +461,8 @@ that opens with `*Proof.*` starts a proof, which runs to the block ending in `�
 the proof's last sentence. A proof that ends in a code block gets a ∎ on a line of its own, but
 reads better ending in a sentence. A paragraph holding only an image is a numbered figure, captioned
 with the image's alt text. Lean code blocks get the same keyword, string and comment styles as the home
-page's listing, and TypeScript blocks (`ts`) get the same styles with TypeScript's keywords and `//`
-comments.
+page's listing. TypeScript (`ts`), Python (`python`) and shell (`sh`) blocks get the same styles with
+their own keywords, quotes and comments.
 -/
 
 open CommonMark.Parser (RawInline)
@@ -483,11 +483,12 @@ def isTypeName (word : String) : Bool :=
   ((word.splitOn ".").getLast?.bind (·.toList.head?)).any Char.isUpper
 
 /-- How a language's code blocks are coloured: its keywords, the keywords after which the next
-word is the name being defined, and what starts a line comment. -/
+word is the name being defined, what starts a line comment and which characters quote a string. -/
 structure CodeLang where
   keywords : List String
   defining : List String
   comment : String
+  quotes : List Char := ['"']
 
 def leanLang : CodeLang :=
   { keywords := leanKeywords, defining := definingKeywords, comment := "--" }
@@ -499,13 +500,39 @@ def tsKeywords : List String :=
    "number", "string", "boolean", "void"]
 
 def tsLang : CodeLang :=
-  { keywords := tsKeywords, defining := ["function", "class", "interface", "type"], comment := "//" }
+  { keywords := tsKeywords, defining := ["function", "class", "interface", "type"], comment := "//"
+    quotes := ['"', '\'', '`'] }
+
+def pythonKeywords : List String :=
+  ["def", "class", "return", "if", "elif", "else", "for", "while", "in", "not", "and", "or", "is",
+   "import", "from", "as", "with", "try", "except", "finally", "raise", "pass", "break",
+   "continue", "lambda", "yield", "async", "await", "True", "False", "None"]
+
+def pythonLang : CodeLang :=
+  { keywords := pythonKeywords, defining := ["def", "class"], comment := "#", quotes := ['"', '\''] }
+
+def goKeywords : List String :=
+  ["func", "package", "import", "var", "const", "type", "struct", "interface", "map", "chan",
+   "return", "if", "else", "for", "range", "switch", "case", "default", "break", "continue",
+   "go", "defer", "select", "true", "false", "nil"]
+
+def goLang : CodeLang :=
+  { keywords := goKeywords, defining := ["func", "type"], comment := "//", quotes := ['"', '`', '\''] }
+
+/-- Shell gets its comments and strings marked, and nothing else. -/
+def shellLang : CodeLang :=
+  { keywords := [], defining := [], comment := "#", quotes := ['"', '\''] }
 
 /-- The colouring for a code block's info string, if the site colours that language. -/
 def CodeLang.ofInfo : Option String → Option CodeLang
   | some "lean" => some leanLang
   | some "ts" => some tsLang
   | some "typescript" => some tsLang
+  | some "python" => some pythonLang
+  | some "py" => some pythonLang
+  | some "go" => some goLang
+  | some "sh" => some shellLang
+  | some "bash" => some shellLang
   | _ => none
 
 /-- One run of identifier characters, or of anything else, coloured. `afterDef` says whether the
@@ -526,44 +553,61 @@ def runs (p : Char → Bool) (cs : List Char) : List (List Char) :=
     | (d :: ds) :: rest => if p c == p d then (c :: d :: ds) :: rest else [c] :: acc
     | _ => [c] :: acc
 
-/-- `s` split at the double quotes that open or close string literals, skipping the one in the
-character literal `'"'` and escaped ones inside strings. -/
-def splitQuotes (s : String) : List String :=
-  let rec go : List Char → List Char → Array String → Array String
-    | [], cur, acc => acc.push (String.ofList cur.reverse)
-    | '\'' :: '"' :: '\'' :: rest, cur, acc => go rest ('\'' :: '"' :: '\'' :: cur) acc
-    | '\\' :: c :: rest, cur, acc => go rest (c :: '\\' :: cur) acc
-    | '"' :: rest, cur, acc => go rest [] (acc.push (String.ofList cur.reverse))
-    | c :: rest, cur, acc => go rest (c :: cur) acc
-  (go s.toList [] #[]).toList
+/-- A piece of a line of code: plain code, a string literal with its quotes, or a comment. -/
+inductive CodePiece where
+  | code (text : String)
+  | string (text : String)
+  | comment (text : String)
 
-/-- One line of code, with keywords, string literals and a trailing comment marked. `inString` says
-whether the line starts inside a string that an earlier line opened; the result says whether it
-ends inside one. -/
-def highlightLine (lang : CodeLang) (inString : Bool) (line : String) : List (Node .phrasing) × Bool :=
-  let (source, comment) := if inString then (line, none) else match line.splitOn lang.comment with
-    | first :: rest@(_ :: _) => (first, some (lang.comment ++ lang.comment.intercalate rest))
-    | _ => (line, none)
-  let segments := splitQuotes source
-  -- Segments alternate between code and string, starting with string inside an open one.
-  let offset := if inString then 1 else 0
-  let code := segments.zipIdx.flatMap fun (segment, i) =>
-    if (i + offset) % 2 == 1 then
-      [str ((if i > 0 then "\"" else "") ++ segment ++ (if i + 1 < segments.length then "\"" else ""))]
-    else ((runs isIdentChar segment.toList).foldl (init := (#[], false)) fun (nodes, afterDef) run =>
-      let (node, afterDef) := highlightRun lang afterDef run
-      (nodes.push node, afterDef)).1.toList
-  (code ++ (match comment with | some c => [cm c] | none => []),
-   (segments.length - 1 + offset) % 2 == 1)
+/-- `line` split into code, string literals and a trailing comment, scanning from the left so that a
+comment marker inside a string (`"&#x27;"`, `"https://"`) stays part of the string. `open?` is the
+quote of a string an earlier line left open, and the result gives the one this line leaves open.
+Inside a string a backslash escapes the next character. In a language whose strings aren't quoted
+with `'`, the character literal `'"'` is code. -/
+def splitCode (lang : CodeLang) (open? : Option Char) (line : String) : List CodePiece × Option Char :=
+  let flush (cur : List Char) (open? : Option Char) (acc : Array CodePiece) : Array CodePiece :=
+    if cur.isEmpty then acc
+    else acc.push (if open?.isSome then .string (String.ofList cur.reverse)
+                   else .code (String.ofList cur.reverse))
+  let rec go : List Char → Option Char → List Char → Array CodePiece → Array CodePiece × Option Char
+    | [], open?, cur, acc => (flush cur open? acc, open?)
+    | '\'' :: '"' :: '\'' :: rest, none, cur, acc =>
+      if lang.quotes.contains '\'' then go rest none [] ((flush cur none acc).push (.string "'\"'"))
+      else go rest none ('\'' :: '"' :: '\'' :: cur) acc
+    | '\\' :: c :: rest, some q, cur, acc => go rest (some q) (c :: '\\' :: cur) acc
+    | c :: rest, some q, cur, acc =>
+      if c == q then go rest none [] (flush (c :: cur) (some q) acc)
+      else go rest (some q) (c :: cur) acc
+    | c :: rest, none, cur, acc =>
+      if lang.comment.toList.isPrefixOf (c :: rest) then
+        ((flush cur none acc).push (.comment (String.ofList (c :: rest))), none)
+      else if lang.quotes.contains c then go rest (some c) [c] (flush cur none acc)
+      else go rest none (c :: cur) acc
+  let (pieces, open?) := go line.toList open? [] #[]
+  (pieces.toList, open?)
+
+/-- One line of code, with keywords, string literals and a trailing comment marked. `open?` is the
+quote of a string an earlier line left open; the result gives the one this line leaves open. -/
+def highlightLine (lang : CodeLang) (open? : Option Char) (line : String) :
+    List (Node .phrasing) × Option Char :=
+  let (pieces, open?) := splitCode lang open? line
+  let (nodes, _) := pieces.foldl (init := ((#[] : Array (Node .phrasing)), false))
+    fun (nodes, afterDef) piece => match piece with
+      | .string s => (nodes.push (str s), afterDef)
+      | .comment s => (nodes.push (cm s), afterDef)
+      | .code s => (runs isIdentChar s.toList).foldl (init := (nodes, afterDef)) fun (nodes, afterDef) run =>
+          let (node, afterDef) := highlightRun lang afterDef run
+          (nodes.push node, afterDef)
+  (nodes.toList, open?)
 
 def codeBlock (info : Option String) (literal : String) : Node .flow :=
   let text := (literal.dropEndWhile (· == '\n')).toString
   let body : List (Node .phrasing) :=
     match CodeLang.ofInfo info with
     | some lang =>
-      let (lines, _) := (text.splitOn "\n").foldl (init := (#[], false)) fun (lines, inString) line =>
-        let (nodes, inString) := highlightLine lang inString line
-        (lines.push nodes, inString)
+      let (lines, _) := (text.splitOn "\n").foldl (init := (#[], none)) fun (lines, open?) line =>
+        let (nodes, open?) := highlightLine lang open? line
+        (lines.push nodes, open?)
       lines.toList.intersperse [("\n" : Node .phrasing)] |>.flatten
     | none => [(text : Node .phrasing)]
   div [ pre body { class_ := "pane-code" } ] { class_ := "pane code-block" }
