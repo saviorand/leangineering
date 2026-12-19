@@ -387,6 +387,52 @@ figcaption p { margin: 0; }
 .notes li { margin-bottom: 8px; }
 .fn-back { text-decoration: none; color: var(--ink-3); }
 
+/* ── Course page and its signup form ───────────────── */
+
+.abstract .cta { text-align: center; margin-top: 24px; }
+
+.signup { max-width: 32rem; margin: 32px 0; }
+.signup label { display: block; }
+.signup .field { margin-bottom: 24px; }
+.signup .field > label { margin-bottom: 8px; }
+.signup .check { font-size: 16px; }
+.signup .check > label { display: flex; align-items: baseline; gap: 12px; margin: 0; }
+.signup input[type="email"], .signup select, .signup textarea {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--ink-3);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 18px/1.6 var(--serif);
+}
+.signup select {
+  appearance: none;
+  padding-right: 32px;
+  /* The arrow: two triangles side by side. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+.signup textarea { resize: vertical; }
+.signup input[type="checkbox"] { accent-color: var(--ink); }
+.signup :is(input, select, textarea):focus-visible, .signup button:focus-visible, .privacy summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.signup .button { background: var(--ink); color: var(--paper); font-family: inherit; font-weight: 500; cursor: pointer; }
+.signup .button:hover { background: var(--paper); color: var(--ink); }
+.signup .consent { font-size: 16px; }
+/* A field only bots see. */
+.trap { position: absolute; left: -9999px; }
+
+.privacy { max-width: var(--measure); font-size: 16px; color: var(--ink-2); }
+.privacy summary { cursor: pointer; margin-bottom: 8px; }
+
 /* ── Small screens: big things shrink faster ───────── */
 
 @media (max-width: 40rem) {

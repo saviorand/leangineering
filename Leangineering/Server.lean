@@ -5,6 +5,7 @@ import Leangineering.Awesome
 import Leangineering.Blog
 import Leangineering.Community
 import Leangineering.Views
+import Leangineering.Course
 
 namespace Leangineering
 
@@ -19,6 +20,8 @@ route_table Site
     awesome := "/awesome",
     search := "/search",
     category := "/awesome/:slug:String",
+    course := "/course",
+    courseThanks := "/course/thanks",
     css := "/static/site.css",
     asset := "/static/blog/:file:String" ]
 
@@ -58,6 +61,8 @@ def app (site : Awesome) (posts : Array Post) (community : Community)
       match site.find? slug with
       | some c => Response.ok.html (Views.categoryPage site c mode)
       | none => notFound req),
+    .get Site.patterns.course (fun _ => Response.ok.html (Views.coursePage mode)),
+    .get Site.patterns.courseThanks (fun _ => Response.ok.html (Views.thanksPage mode)),
     .get Site.patterns.css (fun _ =>
       Response.ok |>.header! "Content-Type" "text/css; charset=utf-8" |>.fromBytes css.toUTF8),
     .get Site.patterns.asset (fun file req =>

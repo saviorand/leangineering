@@ -120,6 +120,7 @@ def layout (pageTitle description : String) (content : List (Node .flow))
           span [
             a { href := "blog" } [ "Articles" ],
             a { href := "awesome" } [ "Repos" ],
+            a { href := "course" } [ "Course" ],
             a { href := discordUrl, class_ := "nav-cta" } [ "Discord" ],
             button [] { type := "button", class_ := "theme-toggle" }
               [("aria-label", "Theme: system, light or dark"), ("title", "Theme: system, light or dark"),
