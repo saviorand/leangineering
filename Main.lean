@@ -55,12 +55,13 @@ def build (site : Awesome) (posts : Array Post) (community : Community)
     writePage dir s!"awesome/{c.slug}/index.html" (Views.categoryPage site c mode)
   writePage dir "course/index.html" (Views.coursePage mode)
   writePage dir "course/thanks/index.html" (Views.thanksPage mode)
+  writePage dir "events/vienna-lean-meetup/index.html" (Views.viennaEventPage mode)
   writePage dir "404.html" (Views.notFoundPage mode)
   writePage dir "static/site.css" css
   writePage dir "static/search.js" (← IO.FS.readFile "static/search.js")
   -- GitHub Pages: serve files as they are, without Jekyll.
   writePage dir ".nojekyll" ""
-  IO.println s!"Wrote {site.categories.size + posts.size + 6} pages to {dir} (base {mode.base})"
+  IO.println s!"Wrote {site.categories.size + posts.size + 7} pages to {dir} (base {mode.base})"
 
 def serve (site : Awesome) (posts : Array Post) (community : Community)
     (assets : Array (String × ByteArray)) (css favicon : String) : IO Unit := Async.block do
