@@ -14,7 +14,8 @@ block:
     image: realworld-og.png
     ---
 
-`image` is optional: a 1200×630 picture in `static/blog/` that link previews show.
+`image` is optional: a 1200×630 picture in `static/blog/` that link previews show. Without one
+they show the site's own card.
 
 The body is GitHub-flavored Markdown, sanitized like the directory's readme, so raw HTML never
 reaches a page. lean-markdown has no footnotes, so they are handled here: each `[^name]` becomes a

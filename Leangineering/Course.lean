@@ -91,7 +91,7 @@ def coursePage (mode : Mode) : String :=
   let description :=
     "A four-week course for developers who work with coding agents, planned for 2027. Design the types, the boundaries and the specs, and let your agent fill in the rest."
   layout s!"{name}: Leangineering" description (mode := mode)
-    (preview := some { title := name, path := "course/", image := "" }) [
+    (preview := some { title := name, path := "course/", image := "course-og.png" }) [
     div [
       h1 [ (name : Node .phrasing) ],
       p [ "A four-week course for developers who work with coding agents, planned for 2027" ] { class_ := "venue" }

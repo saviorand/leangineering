@@ -78,23 +78,27 @@ def categoryHref (c : Category) : String := s!"awesome/{c.slug}"
 def sectionNumber (site : Awesome) (c : Category) : Nat :=
   (site.categories.findIdx? (·.slug == c.slug)).getD 0 + 1
 
-/-- What LinkedIn, Slack and the like show for a link to a post, as Open Graph tags. `path` is
-relative to `siteUrl` and `image` is a file in `static/blog/`, or empty. -/
+/-- The card for pages without one of their own, in `static/blog/`. -/
+def siteCard : String := "leangineering-og.png"
+
+/-- What LinkedIn, Slack and the like show for a link to a page, as Open Graph tags. `path` is
+relative to `siteUrl` and `image` is a file in `static/blog/`, or empty for the site's own card. -/
 structure Preview where
   title : String
   path : String
-  image : String
+  image : String := ""
+  /-- The `og:type`: `article` for a post, `website` for the rest. -/
+  kind : String := "website"
 
 def Preview.tags (p : Preview) (description : String) : List (Node .flow) :=
   let prop (name content : String) : Node .flow := meta_ [("property", name), ("content", content)]
-  [ prop "og:type" "article",
+  [ prop "og:type" p.kind,
     prop "og:site_name" "Leangineering",
     prop "og:title" p.title,
     prop "og:description" description,
-    prop "og:url" (siteUrl ++ p.path) ] ++
-  (if p.image.isEmpty then [] else
-    [ prop "og:image" s!"{siteUrl}static/blog/{p.image}",
-      meta_ [("name", "twitter:card"), ("content", "summary_large_image")] ])
+    prop "og:url" (siteUrl ++ p.path),
+    prop "og:image" s!"{siteUrl}static/blog/{if p.image.isEmpty then siteCard else p.image}",
+    meta_ [("name", "twitter:card"), ("content", "summary_large_image")] ]
 
 def layout (pageTitle description : String) (content : List (Node .flow))
     (mode : Mode) (preview : Option Preview := none) : String :=
@@ -334,7 +338,8 @@ def homePostCount : Nat := 3
 def homePage (site : Awesome) (posts : Array Post) (community : Community) (mode : Mode) : String :=
   let writing := writingItems posts community.writing
   layout "Leangineering: Lean 4 for software engineers"
-    "A community for people who use Lean 4 to build software." (mode := mode) [
+    "A community for people who use Lean 4 to build software." (mode := mode)
+    (preview := some { title := "Leangineering: Lean 4 for Software Engineers", path := "" }) [
     div [
       h1 [ "Lean 4 for Software Engineers" ],
       p [ "leangineer.com · ", a { href := discordUrl } [ "Join the Discord" ] ] { class_ := "venue" }
@@ -390,7 +395,8 @@ def homePage (site : Awesome) (posts : Array Post) (community : Community) (mode
 def awesomePage (site : Awesome) (projects : Array CommunityPost) (mode : Mode) : String :=
   layout "Awesome Lean Programming: libraries and tools for Lean 4"
     s!"A curated directory of {site.entryCount} Lean 4 libraries, tools and projects for programmers."
-    (mode := mode) ([
+    (mode := mode)
+    (preview := some { title := "Awesome Lean Programming", path := "awesome/", image := "awesome-og.png" }) ([
     div [
       h1 [ "Awesome Lean Programming" ],
       p (inlines site.tagline) { class_ := "venue" }
@@ -426,7 +432,9 @@ def categoryPage (site : Awesome) (c : Category) (mode : Mode) : String :=
      | none => [])
   layout s!"{c.title}: Awesome Lean Programming"
     s!"{c.entryCount} Lean 4 projects in {c.title}, from the Awesome Lean Programming directory."
-    (mode := mode) ([
+    (mode := mode)
+    (preview := some { title := s!"{c.title}: Awesome Lean Programming", path := s!"{categoryHref c}/"
+                       image := "awesome-og.png" }) ([
     p crumb { class_ := "crumb" },
     h1 [ span [ (s!"{sectionNumber site c}" : Node .phrasing) ] { class_ := "sec-num" },
          (c.title : Node .phrasing) ] { class_ := "category-title" },
@@ -775,7 +783,7 @@ def notesSection (post : Post) : List (Node .flow) :=
 def blogPage (posts : Array Post) (shared : Array CommunityPost) (mode : Mode) : String :=
   let writing := writingItems posts shared
   layout "Articles: Leangineering" "Articles about building software in Lean 4, from this site and the community."
-    (mode := mode) [
+    (mode := mode) (preview := some { title := "Articles: Leangineering", path := "blog/" }) [
     div [
       h1 [ "Articles" ],
       p [ "About building software in Lean, from this site and the community" ] { class_ := "venue" }
@@ -788,7 +796,8 @@ def blogPage (posts : Array Post) (shared : Array CommunityPost) (mode : Mode) :
 
 def postPage (post : Post) (mode : Mode) : String :=
   layout s!"{post.title}: Leangineering" post.excerpt (mode := mode)
-    (preview := some { title := post.title, path := s!"{postHref post}/", image := post.image }) ([
+    (preview := some { title := post.title, path := s!"{postHref post}/", image := post.image
+                       kind := "article" }) ([
     div [
       h1 [ (post.title : Node .phrasing) ],
       p [ (Post.formatDate post.date ++ (if post.draft then " · draft" else "") : Node .phrasing), " · ",

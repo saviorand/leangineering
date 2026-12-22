@@ -3,6 +3,7 @@ title: Why did Anthropic make their own Lean?
 excerpt: "Lean is the program that mathematicians use to check their proofs, and this year it's been all over the news. Now Anthropic has released Rattle and AnTT, which do something similar for software. What are they, why not just use Lean, and what could it change about how software gets made?"
 date: 2026-12-22
 draft: false
+image: rattle-and-lean-og.png
 ---
 
 ## What is Rattle?
