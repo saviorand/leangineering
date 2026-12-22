@@ -53,6 +53,22 @@ That still leaves the last column, where Anthropic could have used Lean and made
 
 But new also means untested. Lean has had more than ten years of people trying to break it, and in July somebody still found a way to sneak a false proof past it. It was fixed within hours of being reported[^july]. Rattle is an experiment, and Anthropic itself says not to use it for anything serious yet.
 
+## What's different under the hood?
+
+This part is for the curious. You can skip it and won't miss anything later on.
+
+Every proof checker works from a small set of rules that decide what counts as a proof. Lean's are a version of the calculus of inductive constructions, which sounds worse than it is. "Constructions" means that a proof is something you build, a bit like a program. "Inductive" means that you build things up from simple pieces, the way you get every whole number by starting at zero and adding one.
+
+AnTT's rules are called cubical type theory. You build proofs from simple pieces there too. The big difference is in what "equal" means.
+
+At school you learn that 1/2 and 2/4 are the same number: double the top and the bottom, and you get from one to the other. Lean agrees that they're equal. But it only remembers that they are, and forgets the doubling that got you there[^gavin].
+
+AnTT can remember the way as well. Say one program writes amounts in halves, and another writes the same amounts in quarters. You can go from one to the other by doubling, and back again, without losing anything. For AnTT that's enough to call the two ways of writing equal, and what you've proved about one can be carried over to the other in a single step[^step]. In Lean you'd have to do more of that work yourself.
+
+That's where the cubes come from. Being equal is treated as a path from one thing to the other. A path is a line, a path between two paths fills a square, and one step further you get a cube.
+
+It could be handy for software, where you often want to swap a simple version of something for a faster one that does the same job. But whether most software really needs it is an open question. On [Lean's forum](https://leanprover.zulipchat.com/#narrow/channel/113488-general/topic/Anthropic's.20Rattle) somebody pointed out that almost all proofs about programs are about simple data, where it makes little difference.
+
 ## What does this mean for software?
 
 Proving that software works is an old idea that used to cost too much. The best-known example, the core of an operating system called seL4, took twenty person-years. Now that AI can write the proofs, the price is dropping, and big companies have noticed. Amazon uses Lean to check Cedar, its language for rules about who may access what. Microsoft has its encryption code. Google DeepMind has used it on the code inside Signal, the messenger[^industry].
@@ -82,5 +98,9 @@ If you're a developer and want to do that, I'm preparing [a four-week course](/c
 [^microsoft]: [Microsoft's paper](https://arxiv.org/abs/2609.15648) on verifying its cryptographic library, SymCrypt.
 
 [^july]: Leonardo de Moura's [write-up of the bug](https://leodemoura.github.io/blog/2026-8-1-postmortem-for-kernel-soundness-bug-14576/). Lean now comes with [four more checkers](https://leodemoura.github.io/blog/2026-10-15-lean-now-ships-with-verified-kernels/), so that a proof can be checked by several of them.
+
+[^gavin]: The fractions come from ["Why is a Raven like a Writing Desk"](https://scidonia.ai/blog/rational-transport/) by Gavin at Scidonia, which works through them in Lean.
+
+[^step]: AnTT's [library](https://github.com/anthropics/rattle/blob/main/antt/lib/README.md) does this for two ways of writing whole numbers.
 
 [^industry]: See [Cedar](https://lean-lang.org/use-cases/cedar/) and [DeepMind's paper](https://google-deepmind.github.io/code-verification/), which is also where the seL4 figure comes from.
