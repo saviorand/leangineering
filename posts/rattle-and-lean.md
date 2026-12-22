@@ -14,6 +14,8 @@ That year [a few researchers](https://web.archive.org/web/2015/http://envisage-p
 
 You could test that code for years and never try that one list. Testing tells you about the cases you tried. A proof tells you about all of them, and if there's a case that doesn't work, you get stuck, like the researchers did.
 
+![Every dot is a case the program could meet, and the cross is the one that breaks it. Black dots have been checked.](static/blog/rattle-and-lean-testing.png)
+
 Rattle is made for writing software with the proof included. You write a program, you write down what it should do, and you or your AI prove that it always does. It has code for putting lists in order too, and that comes with a proof that it always finishes, that the list ends up in order and that nothing gets lost on the way[^sort].
 
 There's a second half to it, called AnTT. An AI can write a proof that looks fine and isn't, so something has to check it, step by step. That's AnTT's job. Rattle is the language for the program, and AnTT is the proof checker.
@@ -66,7 +68,11 @@ At school you learn that 1/2 and 2/4 are the same number: double the top and the
 
 AnTT can remember the way as well. Say one program writes amounts in halves, and another writes the same amounts in quarters. You can go from one to the other by doubling, and back again, without losing anything. For AnTT that's enough to call the two ways of writing equal, and what you've proved about one can be carried over to the other in a single step[^step]. In Lean you'd have to do more of that work yourself.
 
-That's where the cubes come from. Being equal is treated as a path from one thing to the other. A path is a line, a path between two paths fills a square, and one step further you get a cube.
+So where are the cubes? AnTT remembers the way, so it can ask something that never comes up in Lean: are two ways the same? You can also get from halves to quarters through eighths, by multiplying by four and then halving. You end up in the same place as by doubling, but that's one more thing to prove.
+
+The theory draws everything it compares. Compare two points, and you connect them with a line. Compare two lines, like the two ways to get to quarters, and connecting them gives you a square. Compare two squares, and you get a cube. You can keep going like that, and that's how it got its name.
+
+![Black is what you compare, and the dashes are the comparison. Each shape is made of two copies of the one before.](static/blog/rattle-and-lean-cubes.png)
 
 It could be handy for software, where you often want to swap a simple version of something for a faster one that does the same job. But whether most software really needs it is an open question. On [Lean's forum](https://leanprover.zulipchat.com/#narrow/channel/113488-general/topic/Anthropic's.20Rattle) somebody pointed out that almost all proofs about programs are about simple data, where it makes little difference.
 
@@ -77,6 +83,8 @@ Proving that software works is an old idea that used to cost too much. The best-
 It comes at a good time, because AI also writes more and more of the code itself, faster than people can review it. If a program arrives with a proof, you don't have to take the AI's word for it.
 
 What's left for people is saying what the program should do, and that's harder than it sounds. Say you want your contacts sorted, so you ask for a program whose result is always in alphabetical order, with a proof. Here's one: it deletes all your contacts. An empty list is in perfect order, and Lean accepts the proof. You just never said that you wanted to keep them. Rattle's sorting code promises both: the list is in order, and everything is still in it.
+
+![Both results are in alphabetical order, so both come with a correct proof. Only one is what you wanted.](static/blog/rattle-and-lean-contacts.png)
 
 The same thing happened to Rattle. Within days of the release a developer found [three bugs](https://modulovalue.com/blog/bugs-in-a-verified-parser/) in a part of it that had been proved correct. The proof was fine. The description of what that part should do was slightly off.
 
